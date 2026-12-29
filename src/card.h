@@ -19,6 +19,10 @@
 #define CARD_ICON_SIZE_PX 40u
 #define CARD_ICON_BYTES (CARD_ICON_SIZE_PX * CARD_ICON_SIZE_PX * 4u)
 
+/* In a text, each one starts or ends a style and takes no room. */
+#define CARD_BOLD_MARK '\x01'
+#define CARD_ITALIC_MARK '\x02'
+
 /* Blends one premultiplied RGBA8 color (R in the low byte) over a pixel. It must
  * ignore coordinates outside the image. */
 typedef void (*CardBlendPixel)(void* context, uint32_t x_px, uint32_t y_px, uint32_t rgba);
@@ -28,6 +32,9 @@ typedef struct {
     const char* end;
     float width_px;
     bool has_ellipsis;
+    /* The styles that a previous line left open. */
+    bool starts_bold;
+    bool starts_italic;
 } CardLine;
 
 /* Points to the texts and the icon of the notification it was made from. */

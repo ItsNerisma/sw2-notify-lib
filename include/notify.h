@@ -59,6 +59,9 @@ typedef struct {
     uint64_t progress;
     uint64_t progress_total;
     bool ignore_touch;  // Touching the card does not close it.
+    /* Shows **bold**, *italic* and ***both*** in text. Write \* for a star that could be
+     * mistaken for a style. */
+    bool markdown;
     NotifyColors colors;
 } Notification;
 

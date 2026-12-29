@@ -136,14 +136,18 @@ int main(int argc, char** argv) {
     expect(describe("", "Un \"C:\\\"\nfin", NotifyType_Plain), 3000,
            "{\"text\":\"Un \\\"C:\\\\\\\"\\u000afin\",\"duration\":3000}");
 
+    // The style marks of card.h.
+    expect(describe("", "\x01Gras\x01 et \x02italique\x02", NotifyType_Plain), 3000,
+           "{\"text\":\"Gras et italique\",\"duration\":3000}");
+
     // Never 0, which Ultrahand keeps on screen until the user closes it.
     expect(describe("", "Court", NotifyType_Plain), 0, "{\"text\":\"Court\",\"duration\":500}");
     expect(describe("", "Long", NotifyType_Plain), 60000, "{\"text\":\"Long\",\"duration\":30000}");
 
     // The longest texts, with the characters that take the most room.
     NotifyContent* longest = describe("", "", NotifyType_Warning);
-    memset(longest->title, 1, sizeof(longest->title) - 1);
-    memset(longest->text, 1, sizeof(longest->text) - 1);
+    memset(longest->title, 3, sizeof(longest->title) - 1);
+    memset(longest->text, 3, sizeof(longest->text) - 1);
     g_path[0] = '\0';
     CHECK(R_SUCCEEDED(ultrahandNotify(longest, 3000)));
     CHECK(g_size > 6 * 1278 && g_data[g_size - 1] == '}');

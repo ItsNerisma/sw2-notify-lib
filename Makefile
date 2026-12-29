@@ -115,7 +115,7 @@ build/host/test_%: tests/test_%.c src/%.c src/%.h tests/check.h Makefile
 FAKE_CFLAGS := -std=gnu11 -g -O1 $(WARNINGS) -Itests/fake -Iinclude -Isrc \
                -isystem third_party
 INSTANCE_SOURCES := tests/library_instance.c src/leader.c src/outbox.c src/screen.c \
-                    src/stack.c src/card.c src/image.c
+                    src/stack.c src/card.c src/image.c src/markdown.c
 LIBRARY_COPIES := $(foreach copy,1 2 3 4 5,build/host/instance$(copy).so)
 
 build/host/instance%.so: $(INSTANCE_SOURCES) tests/fake/switch.h $(HEADERS) Makefile
@@ -138,17 +138,18 @@ build/host/test_ultrahand: tests/test_ultrahand.c src/ultrahand.c tests/fake/swi
 	mkdir -p $(@D)
 	$(HOST_CC) $(HOST_CFLAGS) -std=gnu11 -Itests/fake tests/test_ultrahand.c src/ultrahand.c -o $@
 
-test: build/host/test_stack build/host/test_image build/host/test_nro_icon \
+test: build/host/test_stack build/host/test_image build/host/test_markdown build/host/test_nro_icon \
       build/host/test_ultrahand build/host/test_library $(LIBRARY_COPIES)
 	$(RUN_HOST) build/host/test_stack
 	$(RUN_HOST) build/host/test_image
+	$(RUN_HOST) build/host/test_markdown
 	$(RUN_HOST) build/host/test_nro_icon $(ICON) build/host
 	$(RUN_HOST) build/host/test_ultrahand build/host/longest.json
 	build/host/test_library $(LIBRARY_COPIES) $(firstword $(PREVIEW_FONTS)) build
 
-build/host/card_preview: tests/card_preview.c src/card.c $(HEADERS) Makefile
+build/host/card_preview: tests/card_preview.c src/card.c src/markdown.c $(HEADERS) Makefile
 	mkdir -p $(@D)
-	$(HOST_CC) $(HOST_CFLAGS) tests/card_preview.c src/card.c -lm -o $@
+	$(HOST_CC) $(HOST_CFLAGS) tests/card_preview.c src/card.c src/markdown.c -lm -o $@
 
 build/host/showcase_preview: tests/showcase_preview.c examples/showcase/ui.c \
                              examples/showcase/ui.h tests/check.h $(HEADERS) Makefile

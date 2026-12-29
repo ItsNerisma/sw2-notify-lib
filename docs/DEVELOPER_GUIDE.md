@@ -70,13 +70,23 @@ notifyShow(&(Notification){.title = "Backup", .text = "First line\nSecond line"}
 
 Both are in UTF-8. The title has one line, the text up to four. Long lines wrap at `max_width_px`, from 160 to 432 (default). The card shrinks to its content.
 
+#### Bold and italic
+
+```c
+notifyShow(&(Notification){.text = "**photos.zip** was *copied*.", .markdown = true});
+```
+
+- `**bold**`, `*italic*` and `***both***` work in the text, and can continue on the next line. The title is always bold.
+- Other Markdown stays as it is, including `_underscores_`: they are common in file names.
+- Stars that do not surround words stay too, as in `*.nso and *.nro`. In a name that you do not control, write `\*` for each star.
+
 #### Type
 
 ```c
 notifyShow(&(Notification){.text = "The SD card is full.", .type = NotifyType_Error});
 ```
 
-![Cards with each symbol, a progress bar, and light colors](cards.png)
+![Cards with each symbol, bold and italic words, a progress bar, and light colors](cards.png)
 
 | Type | Symbol | Color |
 | --- | --- | --- |
@@ -302,6 +312,7 @@ Only one program can draw over the screen. The oldest running plugin that calls 
 - Your homebrew sends its cards to that plugin without any code on your side.
 - If the plugin exits or crashes, the next one takes over. The cards of the others disappear for a moment, then come back for the rest of their time.
 - If there is no such plugin, homebrew take turns on the display.
+- Homebrew built with a version of the library from before `markdown` do not share their cards with newer ones: they take turns too. Rebuild them to see all cards together.
 - An NRO never draws the cards of others. If it draws its own, they disappear when it exits.
 
 #### Touch
@@ -312,7 +323,7 @@ In handheld mode, touching a card closes it, unless `ignore_touch` is set. The g
 
 While Ultrahand runs, it holds the display, so the library hands it the notifications through files on the SD card.
 
-- Ultrahand gets the title, text, duration, and type as a symbol. It does not get the icon, colors, position or progress, so put what matters in the text.
+- Ultrahand gets the title, text, duration, and type as a symbol. It does not get bold, italic, the icon, colors, position or progress, so put what matters in the text.
 - For your homebrew, the notification has then ended: `notifyUpdate` returns false. With the recipe above, the user sees the start, then the result.
 
 #### Limits
@@ -364,6 +375,7 @@ Start with [notifySetLogger](#notifysetlogger) to see the library's messages.
 | [notify.c](../src/notify.c) | Public functions, and the library's thread |
 | [outbox.c](../src/outbox.c) | The homebrew's own notifications, and its link to the plugin that draws |
 | [leader.c](../src/leader.c), [stack.c](../src/stack.c) | In that plugin: the cards of all homebrew, and the rules to place them |
+| [markdown.c](../src/markdown.c) | Turns the stars of a text into the marks that card.c reads |
 | [protocol.h](../src/protocol.h) | Messages between homebrew |
 | [screen.c](../src/screen.c), [card.c](../src/card.c) | Animations and drawing |
 | [overlay.c](../src/overlay.c), [loan.c](../src/loan.c) | The screen, and the memory borrowed for it |

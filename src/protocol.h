@@ -9,7 +9,7 @@
  * library must understand each other: change the number that ends PROTOCOL_COMMAND
  * when a message or a rule of the stack changes. Each version then has its own
  * leader, and they take turns on the display. */
-#define PROTOCOL_COMMAND 0x54535003u  // "TSP", then the version.
+#define PROTOCOL_COMMAND 0x54535004u  // "TSP", then the version.
 #define PROTOCOL_REPLY_MAGIC 0x54535450u
 #define PROTOCOL_PART_BYTES 40u
 

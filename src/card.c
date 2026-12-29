@@ -23,7 +23,8 @@
 /* Close sizes: the title stands out by its weight and color, as in most systems. */
 #define TITLE_FONT_PX 20.0f
 #define TITLE_LINE_PX 26u
-#define TITLE_BOLD_OFFSET_PX 0.7f
+#define BOLD_OFFSET_PX 0.7f
+#define ITALIC_SLANT 0.2f  // Horizontal shift for each unit of height.
 #define TEXT_FONT_PX 19.0f
 #define TEXT_LINE_PX 25u
 #define TEXT_MAX_LINES CARD_TEXT_MAX_LINES
@@ -78,6 +79,23 @@ static size_t g_font_count;
 
 /* Text */
 
+typedef struct {
+    bool bold;
+    bool italic;
+} Style;
+
+/* Returns false for a character to draw. */
+static bool applyMark(uint32_t codepoint, Style* style) {
+    if (codepoint == CARD_BOLD_MARK) {
+        style->bold = !style->bold;
+    } else if (codepoint == CARD_ITALIC_MARK) {
+        style->italic = !style->italic;
+    } else {
+        return false;
+    }
+    return true;
+}
+
 /* Invalid bytes become U+FFFD one at a time. */
 static uint32_t nextCodepoint(const char** cursor) {
     const uint8_t* bytes = (const uint8_t*)*cursor;
@@ -123,6 +141,9 @@ static const stbtt_fontinfo* findGlyph(uint32_t codepoint,
 }
 
 static float advanceWidth(uint32_t codepoint, float font_px) {
+    if (codepoint == CARD_BOLD_MARK || codepoint == CARD_ITALIC_MARK) {
+        return 0;
+    }
     int glyph = 0;
     int advance = 0;
     int left_bearing = 0;
@@ -148,15 +169,15 @@ static const char* readLine(const char* text, float font_px, float max_width_px,
             width_at_space_px = width_px;
         } else if (width_px + advance_px > max_width_px && character != text) {
             if (space != NULL && space != text) {
-                *out_line = (CardLine){text, space, width_at_space_px, false};
+                *out_line = (CardLine){.start = text, .end = space, .width_px = width_at_space_px};
                 return space + 1;
             }
-            *out_line = (CardLine){text, character, width_px, false};
+            *out_line = (CardLine){.start = text, .end = character, .width_px = width_px};
             return character;
         }
         width_px += advance_px;
     }
-    *out_line = (CardLine){text, cursor, width_px, false};
+    *out_line = (CardLine){.start = text, .end = cursor, .width_px = width_px};
     return *cursor == '\n' ? cursor + 1 : cursor;
 }
 
@@ -174,14 +195,24 @@ static void addEllipsis(float font_px, float max_width_px, CardLine* line) {
         width_px += advance_px;
         end = cursor;
     }
-    *line = (CardLine){line->start, end, width_px + ellipsis_px, true};
+    line->end = end;
+    line->width_px = width_px + ellipsis_px;
+    line->has_ellipsis = true;
 }
 
 static uint32_t readLines(const char* text, float font_px, float max_width_px, CardLine* lines,
                           uint32_t max_lines) {
     uint32_t count = 0;
+    Style style = {0};
     while (*text != '\0' && count < max_lines) {
-        text = readLine(text, font_px, max_width_px, &lines[count]);
+        CardLine* line = &lines[count];
+        const char* cursor = text;
+        text = readLine(text, font_px, max_width_px, line);
+        line->starts_bold = style.bold;
+        line->starts_italic = style.italic;
+        while (cursor < text) {
+            (void)applyMark(nextCodepoint(&cursor), &style);
+        }
         count++;
     }
     if (*text != '\0') {
@@ -301,15 +332,60 @@ static void drawProgress(const Canvas* canvas, const Notification* notification,
     }
 }
 
-static float drawCharacter(const Canvas* canvas, uint32_t codepoint,
-                           float font_px, float pen_x_px, int32_t baseline_px, Color color) {
+/* Like stbtt_GetGlyphBitmapSubpixel, but leaning to the right. */
+static uint8_t* rasterizeSlanted(const stbtt_fontinfo* font, float scale, float shift_x_px,
+                                 int glyph, int* out_width, int* out_height, int* out_offset_x,
+                                 int* out_offset_y) {
+    int left = 0, bottom = 0, right = 0, top = 0;
+    stbtt_vertex* vertices = NULL;
+    const int count = stbtt_GetGlyphShape(font, glyph, &vertices);
+    uint8_t* coverage = NULL;
+    if (count > 0 && stbtt_GetGlyphBox(font, glyph, &left, &bottom, &right, &top)) {
+        for (int i = 0; i < count; i++) {
+            stbtt_vertex* vertex = &vertices[i];
+            vertex->x += (stbtt_vertex_type)(ITALIC_SLANT * vertex->y);
+            vertex->cx += (stbtt_vertex_type)(ITALIC_SLANT * vertex->cy);
+            if (vertex->type == STBTT_vcubic) {  // Not set in the others.
+                vertex->cx1 += (stbtt_vertex_type)(ITALIC_SLANT * vertex->cy1);
+            }
+        }
+        // One more pixel on each side, for what the conversions above round.
+        const int first_x =
+            (int)floorf(((float)left + ITALIC_SLANT * (float)bottom) * scale + shift_x_px) - 1;
+        const int end_x =
+            (int)ceilf(((float)right + ITALIC_SLANT * (float)top) * scale + shift_x_px) + 1;
+        const int first_y = (int)floorf((float)-top * scale);
+        const int end_y = (int)ceilf((float)-bottom * scale);
+        stbtt__bitmap bitmap = {.w = end_x - first_x, .h = end_y - first_y};
+        bitmap.stride = bitmap.w;
+        coverage = calloc((size_t)bitmap.w, (size_t)bitmap.h);
+        if (coverage != NULL) {
+            bitmap.pixels = coverage;
+            stbtt_Rasterize(&bitmap, 0.35f, vertices, count, scale, scale, shift_x_px, 0, first_x,
+                            first_y, 1, NULL);
+        }
+        *out_width = bitmap.w;
+        *out_height = bitmap.h;
+        *out_offset_x = first_x;
+        *out_offset_y = first_y;
+    }
+    stbtt_FreeShape(font, vertices);
+    return coverage;
+}
+
+static void drawGlyph(const Canvas* canvas, uint32_t codepoint, bool italic, float font_px,
+                      float pen_x_px, int32_t baseline_px, Color color) {
     int glyph = 0;
     const stbtt_fontinfo* font = findGlyph(codepoint, &glyph);
     const float scale = stbtt_ScaleForMappingEmToPixels(font, font_px);
     const float whole_x_px = floorf(pen_x_px);
     int width = 0, height = 0, offset_x = 0, offset_y = 0;
-    uint8_t* coverage = stbtt_GetGlyphBitmapSubpixel(font, scale, scale, pen_x_px - whole_x_px, 0,
-                                                     glyph, &width, &height, &offset_x, &offset_y);
+    const float shift_x_px = pen_x_px - whole_x_px;
+    uint8_t* coverage =
+        italic ? rasterizeSlanted(font, scale, shift_x_px, glyph, &width, &height, &offset_x,
+                                  &offset_y)
+               : stbtt_GetGlyphBitmapSubpixel(font, scale, scale, shift_x_px, 0, glyph, &width,
+                                              &height, &offset_x, &offset_y);
     // NULL for a blank character, or without memory: the text then has a gap.
     if (coverage != NULL) {
         for (int y = 0; y < height; y++) {
@@ -319,6 +395,17 @@ static float drawCharacter(const Canvas* canvas, uint32_t codepoint,
             }
         }
         stbtt_FreeBitmap(coverage, NULL);
+    }
+}
+
+/* Returns where the next character goes. */
+static float drawCharacter(const Canvas* canvas, uint32_t codepoint, Style style, float font_px,
+                           float pen_x_px, int32_t baseline_px, Color color) {
+    drawGlyph(canvas, codepoint, style.italic, font_px, pen_x_px, baseline_px, color);
+    if (style.bold) {
+        // The console has no bold font: drawing twice thickens the strokes.
+        drawGlyph(canvas, codepoint, style.italic, font_px, pen_x_px + BOLD_OFFSET_PX,
+                  baseline_px, color);
     }
     return pen_x_px + advanceWidth(codepoint, font_px);
 }
@@ -335,12 +422,16 @@ static void drawLine(const Canvas* canvas, const CardLine* line, float font_px, 
 
     float pen_x_px = left_px;
     const char* cursor = line->start;
+    Style style = {line->starts_bold, line->starts_italic};
     while (cursor < line->end) {
-        pen_x_px = drawCharacter(canvas, nextCodepoint(&cursor), font_px, pen_x_px,
-                                 baseline_px, color);
+        const uint32_t codepoint = nextCodepoint(&cursor);
+        if (!applyMark(codepoint, &style)) {
+            pen_x_px = drawCharacter(canvas, codepoint, style, font_px, pen_x_px, baseline_px,
+                                     color);
+        }
     }
     if (line->has_ellipsis) {
-        (void)drawCharacter(canvas, ELLIPSIS, font_px, pen_x_px, baseline_px, color);
+        (void)drawCharacter(canvas, ELLIPSIS, style, font_px, pen_x_px, baseline_px, color);
     }
 }
 
@@ -476,10 +567,11 @@ bool cardLayOut(const Notification* notification, CardLayout* out_layout) {
 
     float widest_px = 0;
     if (layout.has_title) {
-        // Drawing it twice makes the title slightly wider.
-        (void)readLines(notification->title, TITLE_FONT_PX, max_line_px - TITLE_BOLD_OFFSET_PX,
+        // Bold is slightly wider.
+        (void)readLines(notification->title, TITLE_FONT_PX, max_line_px - BOLD_OFFSET_PX,
                         &layout.title, 1);
-        widest_px = layout.title.width_px + TITLE_BOLD_OFFSET_PX;
+        layout.title.starts_bold = true;
+        widest_px = layout.title.width_px + BOLD_OFFSET_PX;
         layout.text_height_px += TITLE_LINE_PX;
     }
     layout.line_count =
@@ -530,11 +622,8 @@ void cardDraw(const CardLayout* layout, uint32_t left_px, uint32_t top_px, CardB
     const uint32_t text_width_px = layout->width_px - 2 * PADDING_X_PX - iconWidth(layout);
     int32_t line_top_px = top + (int32_t)(height_px - layout->text_height_px) / 2;
     if (layout->has_title) {
-        // The console has no bold font: drawing twice thickens the strokes.
         drawLine(&canvas, &layout->title, TITLE_FONT_PX, TITLE_LINE_PX, (float)text_left_px,
                  line_top_px, palette.title);
-        drawLine(&canvas, &layout->title, TITLE_FONT_PX, TITLE_LINE_PX,
-                 (float)text_left_px + TITLE_BOLD_OFFSET_PX, line_top_px, palette.title);
         line_top_px += (int32_t)TITLE_LINE_PX;
     }
     for (uint32_t i = 0; i < layout->line_count; i++) {

@@ -80,6 +80,7 @@ Only `text` is required.
 | `progress`, `progress_total` | Progress bar | None |
 | `colors` | `background`, `text`, `title`, `border`, `accent`, made with `NOTIFY_RGB(r, g, b)` | Dark blue |
 | `max_width_px` | 160 to 432 | 432 |
+| `markdown` | `true` shows `**bold**`, `*italic*` and `***both***` in `text` | `false` |
 | `ignore_touch` | `true` keeps the card when it is touched | `false` |
 
 ## Functions
@@ -101,7 +102,7 @@ Each link leads to a short example.
 
 - **Several homebrew:** only one program can draw over the screen, so the oldest plugin that calls `notifyHandleCommand` draws the cards of all. See [Several homebrew](docs/DEVELOPER_GUIDE.md#several-homebrew).
 - **Limits:** six notifications at a time for each homebrew. `notifyShow` returns 0 beyond that.
-- **Size:** about 63 KB in the NSO of a minimal plugin.
+- **Size:** about 64 KB in the NSO of a minimal plugin.
 - **Memory:** about 91 KB, 20 KiB of heap, and 10 to 20 KiB for each notification. While cards are visible, 8 MiB more are borrowed from the console, or 12 MiB in an NRO.
 - **Compatibility:** tested on firmware 23.0.1 only. In an NRO, animations can run below 60 frames per second.
 

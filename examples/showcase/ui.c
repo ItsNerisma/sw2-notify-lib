@@ -67,9 +67,12 @@ static const char* const TEXTS[] = {
     "File received",
     "First line\nSecond line",
     "A longer text wraps by itself, and the card gets taller, up to four lines",
+    "**photos.zip** was *copied*",
     "ダウンロードが完了しました",
     "OK",
 };
+
+#define STYLED_TEXT 3u  // In TEXTS.
 
 static const Row ROWS[UiRow_Count] = {
     [UiRow_Position] = {"Position",
@@ -88,8 +91,8 @@ static const Row ROWS[UiRow_Count] = {
     [UiRow_Title] = {"Title", "A small line above the text.", {"With a title", "None"}, 2},
     [UiRow_Text] = {"Text",
                     "The card is as small as its text allows.",
-                    {"Short", "Two lines", "Long", "Japanese", "Tiny"},
-                    5},
+                    {"Short", "Two lines", "Long", "Bold and italic", "Japanese", "Tiny"},
+                    6},
     [UiRow_Duration] = {"Duration",
                         "From 1 to 10 seconds.",
                         {"Default (3 s)", "1 s", "2 s", "5 s", "10 s"},
@@ -107,7 +110,7 @@ static const Row ROWS[UiRow_Count] = {
                      {"Closes the card", "Ignored"},
                      2},
 };
-_Static_assert(COUNT_OF(DURATIONS_MS) == 5 && COUNT_OF(WIDTHS_PX) == 5 && COUNT_OF(TEXTS) == 5,
+_Static_assert(COUNT_OF(DURATIONS_MS) == 5 && COUNT_OF(WIDTHS_PX) == 5 && COUNT_OF(TEXTS) == 6,
                "one value per name");
 
 static const struct {
@@ -202,6 +205,7 @@ Notification uiGetNotification(const Ui* ui) {
         .position = (NotifyPosition)(NotifyPosition_TopRight + choices[UiRow_Position]),
         .max_width_px = WIDTHS_PX[choices[UiRow_Width]],
         .ignore_touch = choices[UiRow_Touch] != 0,
+        .markdown = choices[UiRow_Text] == STYLED_TEXT,
     };
     if (choices[UiRow_Icon] == 2) {
         notification.icon_rgba = getSampleIcon();
@@ -454,6 +458,9 @@ static void drawCode(const Ui* ui, const Canvas* canvas) {
         writeCode(&writer, ".title = \"%s\",", notification.title);
     }
     writeCode(&writer, ".text = \"%s\",", text);
+    if (notification.markdown) {
+        writeCode(&writer, ".markdown = true,");
+    }
     if (notification.icon_rgba != NULL) {
         writeCode(&writer, ".icon_rgba = image, .icon_size_px = %d,", SAMPLE_ICON_PX);
     }

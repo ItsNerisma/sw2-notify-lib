@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "card.h"
+#include "markdown.h"
 
 #define COLUMN_PX 448u
 #define WIDTH_PX (3 * COLUMN_PX + 16u)
@@ -89,6 +90,12 @@ int main(int argc, char** argv) {
         {{.title = "Démo 1", .text = "Notification 1 sur 4"}, true, 0},
         {{.text = "Sauvegarde terminée"}, false, 0},
         {{.text = "OK"}, false, 0},
+        {{.title = "khtools", .text = "**plugin-echo** started", .markdown = true}, true, 0},
+        {{.title = "Styles",
+          .text = "Normal, **gras**, *italique*, ***les deux***, puis **un passage en gras assez "
+                  "long pour *changer de ligne* en route** et *.nso",
+          .markdown = true},
+         true, 2},
         {{.title = "Envoi", .text = "photos.zip : 45 %", .progress = 45, .progress_total = 100},
          true, 0},
         {{.title = "Envoi",
@@ -138,6 +145,12 @@ int main(int argc, char** argv) {
         Notification notification = samples[i].notification;
         notification.icon_rgba = samples[i].has_icon ? g_scaled_icon : NULL;
         const uint32_t column = samples[i].column;
+        char text[1024];
+        (void)snprintf(text, sizeof(text), "%s", notification.text);
+        if (notification.markdown) {
+            markdownConvert(text);
+            notification.text = text;
+        }
         CardLayout layout;
         if (!cardLayOut(&notification, &layout)) {
             fprintf(stderr, "sample %zu was not laid out\n", i);

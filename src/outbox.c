@@ -7,6 +7,7 @@
 #include "clock.h"
 #include "hen.h"
 #include "leader.h"
+#include "markdown.h"
 #include "protocol.h"
 #include "trace.h"
 
@@ -160,6 +161,9 @@ static NotifyContent* copyNotification(const Notification* notification, u32* ou
     }
     copyText(content->title, sizeof(content->title), notification->title);
     copyText(content->text, sizeof(content->text), notification->text);
+    if (notification->markdown) {
+        markdownConvert(content->text);
+    }
     content->look = (NotifyLook){
         .progress = scaleProgress(notification),
         .type = (u8)notification->type,

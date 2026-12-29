@@ -50,6 +50,9 @@ static void appendString(JsonText* json, const char* prefix, const char* string)
     appendRaw(json, prefix);
     for (; *string != '\0'; string++) {
         const unsigned char character = (unsigned char)*string;
+        if (character == CARD_BOLD_MARK || character == CARD_ITALIC_MARK) {
+            continue;  // Ultrahand has no styles.
+        }
         if (character == '"' || character == '\\') {
             appendCharacter(json, '\\');
             appendCharacter(json, (char)character);
