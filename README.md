@@ -8,6 +8,8 @@
 
 A C library for kaiHEN plugins and NROs. Cards appear over the HOME Menu or a game, nothing else needed :)
 
+**Everything happens in RAM: the library draws its cards without writing any file to the SD card.**
+
 </div>
 
 ![A notification in the top right corner of the HOME Menu](docs/home-menu.jpg)
@@ -102,6 +104,7 @@ Each link leads to a short example.
 
 - **Several homebrew:** only one program can draw over the screen, so the oldest plugin that calls `notifyHandleCommand` draws the cards of all. See [Several homebrew](docs/DEVELOPER_GUIDE.md#several-homebrew).
 - **Limits:** six notifications at a time for each homebrew. `notifyShow` returns 0 beyond that.
+- **SD card:** notifications stay in RAM, even when they go from one homebrew to another. The only exception is Ultrahand, which receives them as small files on the SD card, so the library writes them only while Ultrahand is running.
 - **Size:** about 64 KB in the NSO of a minimal plugin.
 - **Memory:** about 91 KB, 20 KiB of heap, and 10 to 20 KiB for each notification. While cards are visible, 8 MiB more are borrowed from the console, or 12 MiB in an NRO.
 - **Compatibility:** tested on firmware 23.0.1 only. In an NRO, animations can run below 60 frames per second.
