@@ -6,11 +6,13 @@
 
 [Install](#install) · [Demo](#demo) · [Options](#options) · [Functions](#functions) · [Good to know](#good-to-know) · [Developer guide](docs/DEVELOPER_GUIDE.md)
 
+A C library for kaiHEN plugins and NROs. Cards appear over the HOME Menu or a game, nothing else needed :)
+
 </div>
 
-A C library for kaiHEN plugins and NROs. Cards appear over the HOME Menu or a game, and your users have nothing else to install.
-
 ![A notification in the top right corner of the HOME Menu](docs/home-menu.jpg)
+
+## Simple code
 
 ```c
 #include "notify.h"
@@ -20,13 +22,10 @@ notifyInitialize();  // Once, at startup.
 notifyShow(&(Notification){
     .title = "Backup",
     .text = "Every save was copied.",
-    .type = NotifyType_Success,
 });
 
 notifyExit();  // Before your homebrew exits.
 ```
-
-`notifyShow` copies what you give it and returns at once. Any thread can call it.
 
 ## Install
 
@@ -59,11 +58,9 @@ Try every option on your own console: pick a position, a type or colors, press A
 
 ![The demo: options on the left, the matching code on the right](docs/demo.jpg)
 
-```sh
-make -C sw2-notify-lib
-```
+Download `sw2-notify-showcase.nro` from the [latest release](https://github.com/ItsNerisma/sw2-notify-lib/releases/latest) and copy it to `/switch/` on the SD card, then open **Notifications demo**.
 
-Copy `sw2-notify-lib/build/sw2-notify-showcase.nro` to `/switch/` on the SD card, then open **Notifications demo**.
+To build it yourself, run `make -C sw2-notify-lib` and copy `sw2-notify-lib/build/sw2-notify-showcase.nro` to `/switch/` instead.
 
 ## Options
 
