@@ -12,6 +12,9 @@ A C library for kaiHEN plugins and NROs. Cards appear over the HOME Menu or a ga
 
 ![A notification in the top right corner of the HOME Menu](docs/home-menu.jpg)
 
+> [!NOTE]
+> If Ultrahand is running, it shows the notifications instead, in its own style. Your code stays the same, but only the title, text, type and duration are kept. See [Ultrahand](docs/DEVELOPER_GUIDE.md#ultrahand).
+
 ## Simple code
 
 ```c
@@ -97,7 +100,6 @@ Each link leads to a short example.
 ## Good to know
 
 - **Several homebrew:** only one program can draw over the screen, so the oldest plugin that calls `notifyHandleCommand` draws the cards of all. See [Several homebrew](docs/DEVELOPER_GUIDE.md#several-homebrew).
-- **Ultrahand:** while it runs, it shows the notifications in its own style, with the text, title, type and duration only.
 - **Limits:** six notifications at a time for each homebrew. `notifyShow` returns 0 beyond that.
 - **Size:** about 63 KB in the NSO of a minimal plugin.
 - **Memory:** about 91 KB, 20 KiB of heap, and 10 to 20 KiB for each notification. While cards are visible, 8 MiB more are borrowed from the console, or 12 MiB in an NRO.
